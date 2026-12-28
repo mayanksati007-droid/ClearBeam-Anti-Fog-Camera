@@ -1,0 +1,247 @@
+import {CarCameraRole, CarCameraSpec, FogPreset, FogPresetId} from './types';
+
+export const MUSE_SHARE_URL =
+  'https://muse.ai/s/anti-fog-camera-ba7btpxyxfcyx0/mTuvkyBUrgj9uk4fCqtYS9khjIwjSA9KUVmu7st1RR0';
+
+export const DEMO_SCENES = {
+  day: {
+    id: 'demo-day' as const,
+    label: 'Front · Mountain Fog',
+    caption: 'Dense morning fog · Two-lane grade',
+    src: '/src/assets/images/demo_fog_highway_1798435730576.jpg',
+  },
+  night: {
+    id: 'demo-night' as const,
+    label: 'Front · Night Fog',
+    caption: 'Wet asphalt · Headlight & taillight glare',
+    src: '/src/assets/images/demo_fog_night_1798435731859.jpg',
+  },
+  rear: {
+    id: 'demo-rear' as const,
+    label: 'Back / Reverse View',
+    caption: 'Rear tailgate · Wet dusk fog street',
+    src: '/src/assets/images/demo_back_camera_1798437146754.jpg',
+  },
+  side: {
+    id: 'demo-side' as const,
+    label: 'Side Blind-Spot View',
+    caption: 'Mirror flank · Approaching lane traffic',
+    src: '/src/assets/images/demo_side_camera_1798437147907.jpg',
+  },
+};
+
+export const CAR_CAMERA_SPECS: Record<Exclude<CarCameraRole, 'quad'>, CarCameraSpec> = {
+  front: {
+    id: 'front',
+    label: 'Front Camera',
+    shortLabel: 'Front',
+    description: 'Outward windshield road camera for forward fog visibility.',
+    defaultDemo: 'demo-day',
+    defaultMirror: false,
+    defaultZoom: 1.0,
+    defaultPanY: 0.0,
+    defaultGuideMode: 'none',
+    defaultFacingMode: 'environment',
+  },
+  rear: {
+    id: 'rear',
+    label: 'Back Camera',
+    shortLabel: 'Back',
+    description: 'Wide-angle reversing camera with auto-mirror and distance bars.',
+    defaultDemo: 'demo-rear',
+    defaultMirror: true,
+    defaultZoom: 1.0,
+    defaultPanY: 0.0,
+    defaultGuideMode: 'reverse',
+    defaultFacingMode: 'environment',
+  },
+  left: {
+    id: 'left',
+    label: 'Left Side Camera',
+    shortLabel: 'Left',
+    description: 'Driver-side mirror blind-spot view for lane changes in fog.',
+    defaultDemo: 'demo-side',
+    defaultMirror: true,
+    defaultZoom: 1.05,
+    defaultPanY: 0.0,
+    defaultGuideMode: 'none',
+    defaultFacingMode: 'environment',
+  },
+  right: {
+    id: 'right',
+    label: 'Right Side Camera',
+    shortLabel: 'Right',
+    description: 'Passenger-side blind-spot and curb clearance camera.',
+    defaultDemo: 'demo-side',
+    defaultMirror: false,
+    defaultZoom: 1.05,
+    defaultPanY: 0.0,
+    defaultGuideMode: 'none',
+    defaultFacingMode: 'environment',
+  },
+  tow: {
+    id: 'tow',
+    label: 'Tow / Hitch Camera',
+    shortLabel: 'Hitch',
+    description: 'Zoomed rear bumper hitch alignment view with center crosshair.',
+    defaultDemo: 'demo-rear',
+    defaultMirror: false,
+    defaultZoom: 1.9,
+    defaultPanY: -0.26,
+    defaultGuideMode: 'hitch',
+    defaultFacingMode: 'environment',
+  },
+  curb: {
+    id: 'curb',
+    label: 'Curb / Wheel View',
+    shortLabel: 'Curb',
+    description: 'Close-range lower side view for tight parking and wheel clearance.',
+    defaultDemo: 'demo-side',
+    defaultMirror: false,
+    defaultZoom: 1.48,
+    defaultPanY: -0.18,
+    defaultGuideMode: 'forward',
+    defaultFacingMode: 'environment',
+  },
+  cabin: {
+    id: 'cabin',
+    label: 'Cabin / Dashcam',
+    shortLabel: 'Cabin',
+    description: 'Interior driver and passenger monitoring camera.',
+    defaultDemo: 'demo-day',
+    defaultMirror: true,
+    defaultZoom: 1.0,
+    defaultPanY: 0.0,
+    defaultGuideMode: 'none',
+    defaultFacingMode: 'user',
+  },
+};
+
+export const CAR_CAMERA_ORDER: CarCameraRole[] = [
+  'front',
+  'rear',
+  'left',
+  'right',
+  'tow',
+  'curb',
+  'cabin',
+  'quad',
+];
+
+export const QUAD_ROLES: Array<Exclude<CarCameraRole, 'quad'>> = [
+  'front',
+  'rear',
+  'left',
+  'right',
+];
+
+export const NIGHT_VISION_MODES = [
+  {id: 'off' as const, label: 'Off', shortLabel: 'Off'},
+  {id: 'ir-mono' as const, label: 'IR Mono', shortLabel: 'IR'},
+  {id: 'emerald' as const, label: 'Phosphor', shortLabel: 'NVG'},
+  {id: 'thermal' as const, label: 'Thermal', shortLabel: 'Therm'},
+];
+
+export const FOG_PRESETS: Record<FogPresetId, FogPreset> = {
+  standard: {
+    id: 'standard',
+    label: 'Raw Feed',
+    shortLabel: 'Raw',
+    description: 'Unprocessed camera output for direct comparison.',
+    params: {
+      dehaze: 0.0,
+      contrast: 0.0,
+      shadowLift: 0.0,
+      edgeAssist: 0.0,
+      glareControl: 0.0,
+      saturation: 0.5,
+      brightness: 1.0,
+      nightVision: 'off',
+      nightVisionGain: 0.55,
+    },
+  },
+  clear: {
+    id: 'clear',
+    label: 'Clear Haze',
+    shortLabel: 'Clear',
+    description: 'Balanced atmospheric dehazing and natural road color recovery.',
+    params: {
+      dehaze: 0.58,
+      contrast: 0.42,
+      shadowLift: 0.14,
+      edgeAssist: 0.0,
+      glareControl: 0.25,
+      saturation: 0.62,
+      brightness: 1.0,
+      nightVision: 'off',
+      nightVisionGain: 0.55,
+    },
+  },
+  dense: {
+    id: 'dense',
+    label: 'Dense Fog',
+    shortLabel: 'Dense',
+    description: 'High transmission recovery and micro-contrast for low visibility.',
+    params: {
+      dehaze: 0.9,
+      contrast: 0.72,
+      shadowLift: 0.22,
+      edgeAssist: 0.18,
+      glareControl: 0.4,
+      saturation: 0.68,
+      brightness: 1.02,
+      nightVision: 'off',
+      nightVisionGain: 0.55,
+    },
+  },
+  night: {
+    id: 'night',
+    label: 'Night Vision',
+    shortLabel: 'Night',
+    description: 'Low-light amplification, headlight glare suppression, and IR contrast.',
+    params: {
+      dehaze: 0.55,
+      contrast: 0.62,
+      shadowLift: 0.68,
+      edgeAssist: 0.16,
+      glareControl: 0.85,
+      saturation: 0.45,
+      brightness: 1.06,
+      nightVision: 'ir-mono',
+      nightVisionGain: 0.68,
+    },
+  },
+  edge: {
+    id: 'edge',
+    label: 'Edge Assist',
+    shortLabel: 'Edge',
+    description: 'Dehazing paired with amber contour highlighting for lane edges and vehicles.',
+    params: {
+      dehaze: 0.78,
+      contrast: 0.65,
+      shadowLift: 0.3,
+      edgeAssist: 0.85,
+      glareControl: 0.48,
+      saturation: 0.35,
+      brightness: 1.0,
+      nightVision: 'off',
+      nightVisionGain: 0.55,
+    },
+  },
+};
+
+export const PRESET_ORDER: FogPresetId[] = ['standard', 'clear', 'dense', 'night', 'edge'];
+
+export const STORAGE_KEYS = {
+  layout: 'clearbeam.layout',
+  preset: 'clearbeam.preset',
+  params: 'clearbeam.params',
+  theme: 'clearbeam.theme',
+  guides: 'clearbeam.guides',
+  guideMode: 'clearbeam.guideMode',
+  mirror: 'clearbeam.mirror',
+  splitEnabled: 'clearbeam.splitEnabled',
+  splitPos: 'clearbeam.splitPos',
+  customUrl: 'clearbeam.customUrl',
+  activeRole: 'clearbeam.activeRole',
+};

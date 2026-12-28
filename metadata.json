@@ -1,0 +1,6 @@
+{
+  "name": "ClearBeam Anti-Fog Camera",
+  "description": "Real-time browser-based anti-fog camera display built for Apple CarPlay, Android Auto, and landscape dash mounts with live WebGL dehazing.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
