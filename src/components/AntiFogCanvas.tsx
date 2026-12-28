@@ -582,7 +582,7 @@ export function AntiFogCanvas({
       video.onerror = () => {
         if (cancelled) return;
         const msg =
-          'Stream blocked by CORS or unsupported format. Direct MP4/WebM streams with CORS headers work in real-time WebGL mode; share links like muse.ai can be opened in Embed View.';
+          'Stream blocked by CORS or unsupported format. Use a direct MP4/WebM/HLS stream with CORS headers for live anti-fog processing, or open the link in Embed View.';
         setErrorMsg(msg);
         onSourceError?.(msg);
         setLoading(false);

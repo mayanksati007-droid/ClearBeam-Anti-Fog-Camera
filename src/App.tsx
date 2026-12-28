@@ -34,7 +34,6 @@ import {
   CAR_CAMERA_SPECS,
   DEMO_SCENES,
   FOG_PRESETS,
-  MUSE_SHARE_URL,
   NIGHT_VISION_MODES,
   PRESET_ORDER,
   STORAGE_KEYS,
@@ -117,9 +116,10 @@ export default function App() {
   const [mirror, setMirror] = useState<boolean>(() =>
     readStorage<boolean>(STORAGE_KEYS.mirror, false)
   );
-  const [savedCustomUrl, setSavedCustomUrl] = useState<string>(() =>
-    readStorage<string>(STORAGE_KEYS.customUrl, MUSE_SHARE_URL)
-  );
+  const [savedCustomUrl, setSavedCustomUrl] = useState<string>(() => {
+    const stored = readStorage<string>(STORAGE_KEYS.customUrl, '');
+    return stored && stored.includes('muse.ai') ? '' : stored;
+  });
   const [activeRole, setActiveRole] = useState<CarCameraRole>(() =>
     readStorage<CarCameraRole>(STORAGE_KEYS.activeRole, 'front')
   );
@@ -222,6 +222,62 @@ export default function App() {
     setToast(message);
     if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
     toastTimerRef.current = window.setTimeout(() => setToast(null), 2400);
+  }, []);
+
+  // Apply direct launch query parameters (?layout=carplay|android-auto|fullscreen&cam=rear&source=camera&nv=ir-mono)
+  const deepLinkAppliedRef = useRef(false);
+  useEffect(() => {
+    if (deepLinkAppliedRef.current || typeof window === 'undefined') return;
+    deepLinkAppliedRef.current = true;
+    const qs = new URLSearchParams(window.location.search);
+
+    const layoutParam = qs.get('layout');
+    if (layoutParam === 'carplay' || layoutParam === 'android-auto' || layoutParam === 'fullscreen') {
+      setLayout(layoutParam);
+    }
+
+    const presetParam = qs.get('preset');
+    if (presetParam && presetParam in FOG_PRESETS) {
+      const pId = presetParam as FogPresetId;
+      setPresetId(pId);
+      setParams({...FOG_PRESETS[pId].params});
+    }
+
+    const nvParam = qs.get('nv');
+    if (nvParam === 'off' || nvParam === 'ir-mono' || nvParam === 'emerald' || nvParam === 'thermal') {
+      setParams((prev) => ({
+        ...prev,
+        nightVision: nvParam,
+        nightVisionGain: nvParam === 'off' ? prev.nightVisionGain : 0.65,
+      }));
+    }
+
+    const camParam = qs.get('cam');
+    if (camParam && (camParam === 'quad' || camParam in CAR_CAMERA_SPECS)) {
+      const role = camParam as CarCameraRole;
+      setActiveRole(role);
+      if (role !== 'quad') {
+        const spec = CAR_CAMERA_SPECS[role];
+        setMirror(spec.defaultMirror);
+        setZoom(spec.defaultZoom);
+        setPanY(spec.defaultPanY);
+        setGuideMode(spec.defaultGuideMode === 'none' ? 'forward' : spec.defaultGuideMode);
+        setShowGuides(spec.defaultGuideMode !== 'none');
+        if (role === 'rear') setSplitEnabled(false);
+        setSource({type: spec.defaultDemo, label: spec.label});
+      }
+    }
+
+    const sourceParam = qs.get('source');
+    if (sourceParam === 'camera') {
+      const facing = qs.get('facing') === 'user' ? 'user' : 'environment';
+      setSource({
+        type: 'camera',
+        label: facing === 'user' ? 'Desktop / Front Camera' : 'Mobile Rear Camera',
+        facingMode: facing,
+        cameraKind: facing === 'user' ? 'desktop' : 'mobile-rear',
+      });
+    }
   }, []);
 
   const getActiveCanvasStream = useCallback(
@@ -882,6 +938,7 @@ export default function App() {
         onSelectCarRole={handleSelectCarRole}
         savedCustomUrl={savedCustomUrl}
         onSaveCustomUrl={setSavedCustomUrl}
+        onOpenDirectLinks={() => setCarSetupOpen(true)}
         onStopCamera={handleStopCamera}
         onSelectSource={handleSelectSource}
       />

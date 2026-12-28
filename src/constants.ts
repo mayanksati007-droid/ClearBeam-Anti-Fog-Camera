@@ -1,8 +1,5 @@
 import {CarCameraRole, CarCameraSpec, FogPreset, FogPresetId} from './types';
 
-export const MUSE_SHARE_URL =
-  'https://muse.ai/s/anti-fog-camera-ba7btpxyxfcyx0/mTuvkyBUrgj9uk4fCqtYS9khjIwjSA9KUVmu7st1RR0';
-
 export const DEMO_SCENES = {
   day: {
     id: 'demo-day' as const,

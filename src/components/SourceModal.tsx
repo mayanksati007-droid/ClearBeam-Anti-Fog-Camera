@@ -15,7 +15,7 @@ import {
   X,
 } from 'lucide-react';
 import {CameraSourceState, CarCameraRole} from '../types';
-import {CAR_CAMERA_ORDER, CAR_CAMERA_SPECS, DEMO_SCENES, MUSE_SHARE_URL} from '../constants';
+import {CAR_CAMERA_ORDER, CAR_CAMERA_SPECS, DEMO_SCENES} from '../constants';
 
 interface SourceModalProps {
   open: boolean;
@@ -27,6 +27,7 @@ interface SourceModalProps {
   onSaveCustomUrl: (url: string) => void;
   onSelectSource: (source: CameraSourceState) => void;
   onStopCamera?: () => void;
+  onOpenDirectLinks?: () => void;
 }
 
 interface VideoDevice {
@@ -44,12 +45,15 @@ export function SourceModal({
   onSaveCustomUrl,
   onSelectSource,
   onStopCamera,
+  onOpenDirectLinks,
 }: SourceModalProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [devices, setDevices] = useState<VideoDevice[]>([]);
   const [scanning, setScanning] = useState(false);
   const [scanNotice, setScanNotice] = useState<string | null>(null);
-  const [streamUrl, setStreamUrl] = useState(savedCustomUrl || MUSE_SHARE_URL);
+  const [streamUrl, setStreamUrl] = useState(
+    savedCustomUrl && !savedCustomUrl.includes('muse.ai') ? savedCustomUrl : ''
+  );
   const [urlError, setUrlError] = useState<string | null>(null);
 
   const canGetUserMedia =
@@ -539,22 +543,24 @@ export function SourceModal({
             </button>
           </section>
 
-          {/* Remote Stream / Shared Muse.ai Link */}
+          {/* Direct IP / Camera Stream URL */}
           <section>
             <div className="mb-2 flex items-center justify-between gap-2">
               <h3 className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-                Remote Stream or Shared Link
+                Direct Camera Stream URL
               </h3>
-              <button
-                type="button"
-                onClick={() => {
-                  setStreamUrl(MUSE_SHARE_URL);
-                  setUrlError(null);
-                }}
-                className="text-xs font-medium text-amber-600 hover:underline dark:text-amber-400"
-              >
-                Use Muse.ai Link
-              </button>
+              {onOpenDirectLinks && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onClose();
+                    onOpenDirectLinks();
+                  }}
+                  className="text-xs font-medium text-amber-600 hover:underline dark:text-amber-400"
+                >
+                  Open Direct Device Links
+                </button>
+              )}
             </div>
             <input
               type="url"
@@ -563,15 +569,15 @@ export function SourceModal({
                 setStreamUrl(e.target.value);
                 if (urlError) setUrlError(null);
               }}
-              placeholder="https://… or http://camera-ip/stream.mp4"
+              placeholder="http://192.168.1.50/stream.mp4 or https://camera-url/feed"
               className="min-h-[48px] w-full rounded-xl border border-black/15 bg-black/[0.02] px-4 text-sm text-slate-900 placeholder:text-slate-400 focus:border-amber-500 focus:outline-none dark:border-white/15 dark:bg-white/[0.04] dark:text-white"
             />
             {urlError && (
               <p className="mt-2 text-xs text-red-600 dark:text-red-400">{urlError}</p>
             )}
             <p className="mt-2 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
-              Direct video streams (MP4/WebM with CORS) run through the live anti-fog shader. Shared
-              web links like muse.ai open inside the embedded viewer.
+              Direct video streams (MP4/WebM with CORS) run through the live anti-fog and night
+              vision shader. Other camera web portals can open in Embed View.
             </p>
             <div className="mt-3 flex flex-wrap gap-2.5">
               <button
@@ -590,15 +596,17 @@ export function SourceModal({
                 <Globe className="h-4 w-4 shrink-0" />
                 Open in Embed View
               </button>
-              <a
-                href={streamUrl || MUSE_SHARE_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex min-h-[46px] items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-black/15 px-4 py-2.5 text-sm font-medium text-slate-700 transition-colors hover:bg-black/[0.05] dark:border-white/15 dark:text-slate-200 dark:hover:bg-white/[0.08]"
-              >
-                <ExternalLink className="h-4 w-4 shrink-0" />
-                Open Tab
-              </a>
+              {streamUrl.trim() && (
+                <a
+                  href={streamUrl.trim()}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex min-h-[46px] items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-black/15 px-4 py-2.5 text-sm font-medium text-slate-700 transition-colors hover:bg-black/[0.05] dark:border-white/15 dark:text-slate-200 dark:hover:bg-white/[0.08]"
+                >
+                  <ExternalLink className="h-4 w-4 shrink-0" />
+                  Open Tab
+                </a>
+              )}
             </div>
           </section>
         </div>
