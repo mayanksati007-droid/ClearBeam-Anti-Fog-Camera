@@ -19,7 +19,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({compact = fal
       <button
         type="button"
         onClick={() => void install()}
-        className={`flex min-h-[44px] items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-amber-500 font-semibold text-slate-950 transition-colors hover:bg-amber-400 ${
+        className={`flex min-h-[44px] items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-white/90 bg-gradient-to-b from-white to-[#DCEEFF] font-bold text-[#0A2547] shadow-[0_0_24px_rgba(125,211,252,0.4)] transition-all hover:to-[#EBF6FF] ${
           compact ? 'px-3.5 py-2 text-xs' : 'w-full px-5 py-3 text-sm'
         }`}
       >
@@ -35,7 +35,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({compact = fal
         <button
           type="button"
           onClick={() => setShowIOSGuide(true)}
-          className={`flex min-h-[44px] items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-black/15 bg-black/5 font-medium text-slate-900 transition-colors hover:bg-black/10 dark:border-white/15 dark:bg-white/10 dark:text-white dark:hover:bg-white/15 ${
+          className={`flex min-h-[44px] items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-black/12 bg-white/45 font-medium text-slate-900 transition-colors hover:bg-white/70 dark:border-sky-200/20 dark:bg-white/[0.08] dark:text-white dark:hover:bg-white/[0.14] ${
             compact ? 'px-3.5 py-2 text-xs' : 'w-full px-5 py-3 text-sm'
           }`}
         >
@@ -44,8 +44,8 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({compact = fal
         </button>
 
         {showIOSGuide && (
-          <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
-            <div className="w-full max-w-sm rounded-2xl border border-black/10 bg-white p-6 text-slate-900 shadow-2xl dark:border-white/10 dark:bg-[#14181F] dark:text-white">
+          <div className="fixed inset-0 z-[70] flex items-center justify-center bg-[#030A14]/72 p-4 backdrop-blur-md">
+            <div className="w-full max-w-sm rounded-2xl border border-white/60 bg-white/86 p-6 text-slate-900 shadow-[0_24px_64px_rgba(2,10,24,0.55)] backdrop-blur-2xl dark:border-sky-200/22 dark:bg-[#09182C]/90 dark:text-white">
               <div className="flex items-center justify-between">
                 <h3 className="font-display text-xl font-semibold tracking-wide">
                   Install on iPhone
@@ -67,7 +67,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({compact = fal
               <button
                 type="button"
                 onClick={() => setShowIOSGuide(false)}
-                className="mt-6 min-h-[48px] w-full rounded-xl bg-amber-500 py-3 text-sm font-semibold text-slate-950 hover:bg-amber-400"
+                className="mt-6 min-h-[48px] w-full rounded-xl border border-white/90 bg-gradient-to-b from-white to-[#DCEEFF] py-3 text-sm font-bold text-[#0A2547] shadow-[0_0_24px_rgba(125,211,252,0.4)] transition-all hover:to-[#EBF6FF]"
               >
                 Done
               </button>

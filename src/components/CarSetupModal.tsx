@@ -17,6 +17,13 @@ interface DirectLinkPreset {
 
 const DIRECT_LINKS: DirectLinkPreset[] = [
   {
+    id: 'easy',
+    label: 'Easy View (Simple Layout)',
+    subtitle: 'Clear labeled buttons and Crash Guard controls for everyone',
+    query: '?layout=easy&cam=front&preset=clear',
+    icon: 'desktop',
+  },
+  {
     id: 'browser',
     label: 'Browser / Tablet View',
     subtitle: 'Fullscreen anti-fog feed for desktop or tablet',
@@ -93,14 +100,14 @@ export function CarSetupModal({open, onClose}: CarSetupModalProps) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#030A14]/70 p-4 backdrop-blur-md"
       onClick={onClose}
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-black/10 bg-white text-slate-900 shadow-2xl dark:border-white/10 dark:bg-[#11151B] dark:text-[#F4F6F8]"
+        className="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl border border-white/60 bg-white/80 text-slate-900 shadow-[0_24px_64px_rgba(2,10,24,0.52),inset_0_1px_0_rgba(255,255,255,0.65)] backdrop-blur-2xl dark:border-sky-200/22 dark:bg-[#09182C]/84 dark:text-[#F4F6F8] dark:shadow-[0_24px_64px_rgba(2,10,24,0.65),inset_0_1px_0_rgba(255,255,255,0.14)]"
       >
-        <div className="flex items-center justify-between border-b border-black/8 px-6 py-4 dark:border-white/10">
+        <div className="flex items-center justify-between border-b border-black/8 px-6 py-4 dark:border-sky-200/15">
           <div>
             <h2 className="font-display text-2xl font-semibold tracking-wide">
               Direct Links &amp; In-Car Setup
@@ -144,7 +151,7 @@ export function CarSetupModal({open, onClose}: CarSetupModalProps) {
                     className="flex flex-wrap items-center justify-between gap-3 px-4 py-3"
                   >
                     <div className="flex min-w-0 flex-1 items-center gap-3">
-                      <Icon className="h-4 w-4 shrink-0 text-amber-500" />
+                      <Icon className="h-4 w-4 shrink-0 text-sky-600 dark:text-sky-300" />
                       <div className="min-w-0">
                         <div className="truncate text-xs font-semibold text-slate-900 dark:text-white">
                           {item.label}
@@ -162,7 +169,7 @@ export function CarSetupModal({open, onClose}: CarSetupModalProps) {
                       >
                         {copied ? (
                           <>
-                            <Check className="h-3.5 w-3.5 text-emerald-500" />
+                            <Check className="h-3.5 w-3.5 text-sky-600 dark:text-sky-300" />
                             <span>Copied</span>
                           </>
                         ) : (
@@ -187,7 +194,7 @@ export function CarSetupModal({open, onClose}: CarSetupModalProps) {
                         target="_blank"
                         rel="noopener noreferrer"
                         aria-label={`Open ${item.label}`}
-                        className="flex h-[38px] w-[38px] items-center justify-center rounded-lg bg-amber-500 text-slate-950 hover:bg-amber-400"
+                        className="flex h-[38px] w-[38px] items-center justify-center rounded-lg border border-white/90 bg-gradient-to-b from-white to-[#DCEEFF] text-[#0A2547] shadow-[0_0_16px_rgba(125,211,252,0.34)] transition-all hover:to-[#EBF6FF]"
                       >
                         <ExternalLink className="h-3.5 w-3.5" />
                       </a>
@@ -200,7 +207,7 @@ export function CarSetupModal({open, onClose}: CarSetupModalProps) {
 
           <div className="space-y-1.5 border-b border-black/8 pb-4 dark:border-white/10">
             <div className="flex items-center gap-2 font-semibold text-slate-900 dark:text-white">
-              <Car className="h-4 w-4 text-amber-500" />
+              <Car className="h-4 w-4 text-sky-600 dark:text-sky-300" />
               <span>Apple CarPlay</span>
             </div>
             <p className="text-xs leading-relaxed">
@@ -210,9 +217,9 @@ export function CarSetupModal({open, onClose}: CarSetupModalProps) {
             </p>
           </div>
 
-          <div className="space-y-1.5 border-b border-black/8 pb-4 dark:border-white/10">
+          <div className="space-y-1.5 border-b border-black/8 pb-4 dark:border-sky-200/15">
             <div className="flex items-center gap-2 font-semibold text-slate-900 dark:text-white">
-              <Tablet className="h-4 w-4 text-amber-500" />
+              <Tablet className="h-4 w-4 text-sky-600 dark:text-sky-300" />
               <span>Android Auto &amp; Android Automotive</span>
             </div>
             <p className="text-xs leading-relaxed">

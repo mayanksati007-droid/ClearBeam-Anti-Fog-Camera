@@ -48,6 +48,7 @@ export function SourceModal({
   onOpenDirectLinks,
 }: SourceModalProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const photoInputRef = useRef<HTMLInputElement>(null);
   const [devices, setDevices] = useState<VideoDevice[]>([]);
   const [scanning, setScanning] = useState(false);
   const [scanNotice, setScanNotice] = useState<string | null>(null);
@@ -184,20 +185,35 @@ export function SourceModal({
       fileUrl: objectUrl,
       fileName: file.name,
     });
+    e.target.value = '';
+    onClose();
+  };
+
+  const handlePhotoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const objectUrl = URL.createObjectURL(file);
+    onSelectSource({
+      type: 'photo',
+      label: file.name,
+      fileUrl: objectUrl,
+      fileName: file.name,
+    });
+    e.target.value = '';
     onClose();
   };
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#030A14]/70 p-4 backdrop-blur-md"
       onClick={onClose}
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-black/10 bg-white text-slate-900 shadow-2xl dark:border-white/10 dark:bg-[#11151B] dark:text-[#F4F6F8]"
+        className="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl border border-white/60 bg-white/80 text-slate-900 shadow-[0_24px_64px_rgba(2,10,24,0.52),inset_0_1px_0_rgba(255,255,255,0.65)] backdrop-blur-2xl dark:border-sky-200/22 dark:bg-[#09182C]/84 dark:text-[#F4F6F8] dark:shadow-[0_24px_64px_rgba(2,10,24,0.65),inset_0_1px_0_rgba(255,255,255,0.14)]"
       >
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-black/8 px-6 py-4 dark:border-white/10">
+        <div className="flex items-center justify-between border-b border-black/8 px-6 py-4 dark:border-sky-200/15">
           <div>
             <h2 className="font-display text-2xl font-semibold tracking-wide">
               Start Camera &amp; Sources
@@ -221,12 +237,12 @@ export function SourceModal({
         <div className="flex-1 space-y-6 overflow-y-auto px-6 py-5">
           {/* Active live feed stop bar */}
           {isLiveFeed && onStopCamera && (
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-3">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-sky-300/60 bg-sky-500/12 px-4 py-3 dark:border-sky-300/45 dark:bg-sky-400/12">
               <div className="min-w-0">
-                <div className="truncate text-sm font-semibold text-amber-800 dark:text-amber-300">
+                <div className="truncate text-sm font-semibold text-sky-900 dark:text-sky-100">
                   Active: {currentSource.label}
                 </div>
-                <div className="text-xs text-slate-600 dark:text-slate-300">
+                <div className="text-xs text-slate-600 dark:text-sky-100/75">
                   Select another camera below to switch instantly or stop streaming.
                 </div>
               </div>
@@ -236,7 +252,7 @@ export function SourceModal({
                   onStopCamera();
                   onClose();
                 }}
-                className="flex min-h-[44px] items-center gap-2 whitespace-nowrap rounded-xl bg-amber-500 px-4 text-xs font-semibold text-slate-950 transition-colors hover:bg-amber-400"
+                className="flex min-h-[44px] items-center gap-2 whitespace-nowrap rounded-xl border border-white/90 bg-gradient-to-b from-white to-[#DCEEFF] px-4 text-xs font-bold text-[#0A2547] shadow-[0_0_20px_rgba(125,211,252,0.38)] transition-all hover:to-[#EBF6FF]"
               >
                 <Square className="h-3.5 w-3.5 fill-current" />
                 Stop Camera
@@ -275,17 +291,21 @@ export function SourceModal({
                       onSelectCarRole(role);
                       onClose();
                     }}
-                    className={`flex min-h-[58px] flex-col items-start justify-center rounded-xl border px-3 py-2.5 text-left transition-colors ${
+                    className={`flex min-h-[58px] flex-col items-start justify-center rounded-xl border px-3 py-2.5 text-left transition-all ${
                       active
-                        ? 'border-amber-500 bg-amber-500/15 text-amber-700 dark:text-amber-300'
-                        : 'border-black/10 bg-black/[0.02] hover:border-amber-500/50 hover:bg-black/[0.05] dark:border-white/10 dark:bg-white/[0.03] dark:hover:bg-white/[0.07]'
+                        ? 'border-sky-300/90 bg-gradient-to-b from-[#2A85C8]/88 to-[#124B7C]/88 text-white shadow-[0_0_18px_rgba(56,189,248,0.36),inset_0_1px_0_rgba(255,255,255,0.35)]'
+                        : 'border-black/10 bg-white/40 hover:border-sky-300/60 hover:bg-white/65 dark:border-sky-200/16 dark:bg-white/[0.04] dark:hover:bg-white/[0.1]'
                     }`}
                   >
                     <div className="flex w-full items-center gap-1.5">
                       {isQuad && <Grid2x2 className="h-3.5 w-3.5 shrink-0" />}
                       <span className="truncate text-xs font-semibold">{label}</span>
                     </div>
-                    <span className="mt-0.5 truncate text-[11px] text-slate-500 dark:text-slate-400">
+                    <span
+                      className={`mt-0.5 truncate text-[11px] ${
+                        active ? 'text-sky-100/85' : 'text-slate-500 dark:text-slate-400'
+                      }`}
+                    >
                       {shortSub}
                     </span>
                   </button>
@@ -313,10 +333,10 @@ export function SourceModal({
                   });
                   onClose();
                 }}
-                className={`flex min-h-[64px] items-center gap-3.5 rounded-xl border px-4 py-3 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
+                className={`flex min-h-[64px] items-center gap-3.5 rounded-xl border px-4 py-3 text-left transition-all disabled:cursor-not-allowed disabled:opacity-50 ${
                   currentSource.type === 'camera' && currentSource.cameraKind === 'desktop'
-                    ? 'border-amber-500 bg-amber-500/12 text-amber-700 dark:text-amber-400'
-                    : 'border-black/10 bg-black/[0.02] hover:border-amber-500/60 hover:bg-black/[0.05] dark:border-white/10 dark:bg-white/[0.03] dark:hover:bg-white/[0.07]'
+                    ? 'border-sky-300/85 bg-sky-500/18 text-sky-900 shadow-[0_0_16px_rgba(56,189,248,0.22)] dark:border-sky-300/75 dark:bg-sky-400/18 dark:text-sky-100'
+                    : 'border-black/10 bg-white/40 hover:border-sky-300/60 hover:bg-white/65 dark:border-sky-200/16 dark:bg-white/[0.04] dark:hover:bg-white/[0.1]'
                 }`}
               >
                 <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-black/[0.05] dark:bg-white/[0.08]">
@@ -343,10 +363,10 @@ export function SourceModal({
                   });
                   onClose();
                 }}
-                className={`flex min-h-[64px] items-center gap-3.5 rounded-xl border px-4 py-3 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
+                className={`flex min-h-[64px] items-center gap-3.5 rounded-xl border px-4 py-3 text-left transition-all disabled:cursor-not-allowed disabled:opacity-50 ${
                   currentSource.type === 'camera' && currentSource.cameraKind === 'mobile-rear'
-                    ? 'border-amber-500 bg-amber-500/12 text-amber-700 dark:text-amber-400'
-                    : 'border-black/10 bg-black/[0.02] hover:border-amber-500/60 hover:bg-black/[0.05] dark:border-white/10 dark:bg-white/[0.03] dark:hover:bg-white/[0.07]'
+                    ? 'border-sky-300/85 bg-sky-500/18 text-sky-900 shadow-[0_0_16px_rgba(56,189,248,0.22)] dark:border-sky-300/75 dark:bg-sky-400/18 dark:text-sky-100'
+                    : 'border-black/10 bg-white/40 hover:border-sky-300/60 hover:bg-white/65 dark:border-sky-200/16 dark:bg-white/[0.04] dark:hover:bg-white/[0.1]'
                 }`}
               >
                 <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-black/[0.05] dark:bg-white/[0.08]">
@@ -373,10 +393,10 @@ export function SourceModal({
                   });
                   onClose();
                 }}
-                className={`flex min-h-[64px] items-center gap-3.5 rounded-xl border px-4 py-3 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
+                className={`flex min-h-[64px] items-center gap-3.5 rounded-xl border px-4 py-3 text-left transition-all disabled:cursor-not-allowed disabled:opacity-50 ${
                   currentSource.type === 'camera' && currentSource.cameraKind === 'mobile-front'
-                    ? 'border-amber-500 bg-amber-500/12 text-amber-700 dark:text-amber-400'
-                    : 'border-black/10 bg-black/[0.02] hover:border-amber-500/60 hover:bg-black/[0.05] dark:border-white/10 dark:bg-white/[0.03] dark:hover:bg-white/[0.07]'
+                    ? 'border-sky-300/85 bg-sky-500/18 text-sky-900 shadow-[0_0_16px_rgba(56,189,248,0.22)] dark:border-sky-300/75 dark:bg-sky-400/18 dark:text-sky-100'
+                    : 'border-black/10 bg-white/40 hover:border-sky-300/60 hover:bg-white/65 dark:border-sky-200/16 dark:bg-white/[0.04] dark:hover:bg-white/[0.1]'
                 }`}
               >
                 <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-black/[0.05] dark:bg-white/[0.08]">
@@ -401,10 +421,10 @@ export function SourceModal({
                   });
                   onClose();
                 }}
-                className={`flex min-h-[64px] items-center gap-3.5 rounded-xl border px-4 py-3 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
+                className={`flex min-h-[64px] items-center gap-3.5 rounded-xl border px-4 py-3 text-left transition-all disabled:cursor-not-allowed disabled:opacity-50 ${
                   currentSource.type === 'screen'
-                    ? 'border-amber-500 bg-amber-500/12 text-amber-700 dark:text-amber-400'
-                    : 'border-black/10 bg-black/[0.02] hover:border-amber-500/60 hover:bg-black/[0.05] dark:border-white/10 dark:bg-white/[0.03] dark:hover:bg-white/[0.07]'
+                    ? 'border-sky-300/85 bg-sky-500/18 text-sky-900 shadow-[0_0_16px_rgba(56,189,248,0.22)] dark:border-sky-300/75 dark:bg-sky-400/18 dark:text-sky-100'
+                    : 'border-black/10 bg-white/40 hover:border-sky-300/60 hover:bg-white/65 dark:border-sky-200/16 dark:bg-white/[0.04] dark:hover:bg-white/[0.1]'
                 }`}
               >
                 <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-black/[0.05] dark:bg-white/[0.08]">
@@ -432,7 +452,7 @@ export function SourceModal({
                 type="button"
                 onClick={() => void handleScanDevices()}
                 disabled={scanning || !canGetUserMedia}
-                className="flex min-h-[36px] items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 text-xs font-medium text-amber-600 transition-colors hover:bg-amber-500/10 disabled:opacity-50 dark:text-amber-400"
+                className="flex min-h-[36px] items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 text-xs font-medium text-sky-700 transition-colors hover:bg-sky-500/12 disabled:opacity-50 dark:text-sky-300"
               >
                 <RefreshCw className={`h-3.5 w-3.5 ${scanning ? 'animate-spin' : ''}`} />
                 {scanning ? 'Scanning…' : 'Scan Cameras'}
@@ -457,10 +477,10 @@ export function SourceModal({
                         });
                         onClose();
                       }}
-                      className={`flex min-h-[48px] items-center gap-2.5 rounded-xl border px-3.5 py-2.5 text-left text-xs font-medium transition-colors ${
+                      className={`flex min-h-[48px] items-center gap-2.5 rounded-xl border px-3.5 py-2.5 text-left text-xs font-medium transition-all ${
                         active
-                          ? 'border-amber-500 bg-amber-500/15 text-amber-700 dark:text-amber-400'
-                          : 'border-black/10 text-slate-700 hover:bg-black/[0.04] dark:border-white/10 dark:text-slate-200 dark:hover:bg-white/[0.06]'
+                          ? 'border-sky-300/85 bg-sky-500/18 text-sky-900 dark:border-sky-300/75 dark:bg-sky-400/18 dark:text-sky-100'
+                          : 'border-black/10 text-slate-700 hover:bg-black/[0.04] dark:border-sky-200/16 dark:text-sky-100/85 dark:hover:bg-white/[0.08]'
                       }`}
                     >
                       <Camera className="h-4 w-4 shrink-0 text-slate-400" />
@@ -499,10 +519,10 @@ export function SourceModal({
                       });
                       onClose();
                     }}
-                    className={`group overflow-hidden rounded-xl border text-left transition-colors ${
+                    className={`group overflow-hidden rounded-xl border text-left transition-all ${
                       active
-                        ? 'border-amber-500 ring-1 ring-amber-500'
-                        : 'border-black/10 hover:border-black/25 dark:border-white/10 dark:hover:border-white/25'
+                        ? 'border-sky-300/90 ring-1 ring-sky-400/80 shadow-[0_0_20px_rgba(56,189,248,0.28)]'
+                        : 'border-black/10 hover:border-sky-300/50 dark:border-sky-200/16 dark:hover:border-sky-300/45'
                     }`}
                   >
                     <div className="relative h-28 w-full overflow-hidden bg-slate-900">
@@ -528,11 +548,18 @@ export function SourceModal({
             </div>
           </section>
 
-          {/* Local Video File */}
+          {/* Local Video Clip & Photo Enhancer */}
           <section>
             <h3 className="mb-3 text-xs font-semibold text-slate-500 dark:text-slate-400">
-              Dashcam Video Clip
+              Photo Enhancer &amp; Local Video Clip
             </h3>
+            <input
+              ref={photoInputRef}
+              type="file"
+              accept="image/*"
+              onChange={handlePhotoChange}
+              className="hidden"
+            />
             <input
               ref={fileInputRef}
               type="file"
@@ -540,14 +567,24 @@ export function SourceModal({
               onChange={handleFileChange}
               className="hidden"
             />
-            <button
-              type="button"
-              onClick={() => fileInputRef.current?.click()}
-              className="flex min-h-[52px] w-full items-center justify-center gap-2.5 rounded-xl border border-dashed border-black/20 px-4 py-3 text-sm font-medium text-slate-700 transition-colors hover:border-amber-500 hover:bg-amber-500/5 dark:border-white/20 dark:text-slate-200 dark:hover:border-amber-400"
-            >
-              <Upload className="h-4 w-4" />
-              <span>Choose MP4, WebM, or MOV video file</span>
-            </button>
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+              <button
+                type="button"
+                onClick={() => photoInputRef.current?.click()}
+                className="flex min-h-[52px] w-full items-center justify-center gap-2.5 rounded-xl border border-dashed border-sky-400/40 bg-white/30 px-4 py-3 text-sm font-medium text-slate-800 transition-colors hover:border-sky-400 hover:bg-sky-500/10 dark:border-sky-200/25 dark:bg-white/[0.04] dark:text-sky-100 dark:hover:border-sky-300"
+              >
+                <ImageIcon className="h-4 w-4 shrink-0 text-sky-600 dark:text-sky-300" />
+                <span>Enhance a foggy photo</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                className="flex min-h-[52px] w-full items-center justify-center gap-2.5 rounded-xl border border-dashed border-sky-400/40 bg-white/30 px-4 py-3 text-sm font-medium text-slate-800 transition-colors hover:border-sky-400 hover:bg-sky-500/10 dark:border-sky-200/25 dark:bg-white/[0.04] dark:text-sky-100 dark:hover:border-sky-300"
+              >
+                <Upload className="h-4 w-4 shrink-0 text-sky-600 dark:text-sky-300" />
+                <span>Choose MP4 / WebM / MOV</span>
+              </button>
+            </div>
           </section>
 
           {/* Direct IP / Camera Stream URL */}
@@ -563,7 +600,7 @@ export function SourceModal({
                     onClose();
                     onOpenDirectLinks();
                   }}
-                  className="text-xs font-medium text-amber-600 hover:underline dark:text-amber-400"
+                  className="text-xs font-medium text-sky-700 hover:underline dark:text-sky-300"
                 >
                   Open Direct Device Links
                 </button>
@@ -577,7 +614,7 @@ export function SourceModal({
                 if (urlError) setUrlError(null);
               }}
               placeholder="http://192.168.1.50/stream.mp4 or https://camera-url/feed"
-              className="min-h-[48px] w-full rounded-xl border border-black/15 bg-black/[0.02] px-4 text-sm text-slate-900 placeholder:text-slate-400 focus:border-amber-500 focus:outline-none dark:border-white/15 dark:bg-white/[0.04] dark:text-white"
+              className="min-h-[48px] w-full rounded-xl border border-black/15 bg-white/50 px-4 text-sm text-slate-900 placeholder:text-slate-400 focus:border-sky-400 focus:outline-none focus:ring-2 focus:ring-sky-400/20 dark:border-sky-200/20 dark:bg-white/[0.05] dark:text-white"
             />
             {urlError && (
               <p className="mt-2 text-xs text-red-600 dark:text-red-400">{urlError}</p>
@@ -590,7 +627,7 @@ export function SourceModal({
               <button
                 type="button"
                 onClick={handleLoadDirectStream}
-                className="flex min-h-[46px] flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-amber-500 px-4 py-2.5 text-sm font-semibold text-slate-950 transition-colors hover:bg-amber-400"
+                className="flex min-h-[46px] flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-white/90 bg-gradient-to-b from-white to-[#DCEEFF] px-4 py-2.5 text-sm font-bold text-[#0A2547] shadow-[0_0_24px_rgba(125,211,252,0.4)] transition-all hover:to-[#EBF6FF]"
               >
                 <Film className="h-4 w-4 shrink-0" />
                 Load Anti-Fog Stream
@@ -598,7 +635,7 @@ export function SourceModal({
               <button
                 type="button"
                 onClick={handleLoadEmbed}
-                className="flex min-h-[46px] flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-black/15 bg-black/[0.03] px-4 py-2.5 text-sm font-medium text-slate-900 transition-colors hover:bg-black/[0.07] dark:border-white/15 dark:bg-white/[0.07] dark:text-white dark:hover:bg-white/[0.12]"
+                className="flex min-h-[46px] flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-black/12 bg-white/45 px-4 py-2.5 text-sm font-medium text-slate-900 transition-colors hover:bg-white/70 dark:border-sky-200/20 dark:bg-white/[0.07] dark:text-white dark:hover:bg-white/[0.12]"
               >
                 <Globe className="h-4 w-4 shrink-0" />
                 Open in Embed View

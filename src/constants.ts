@@ -241,4 +241,7 @@ export const STORAGE_KEYS = {
   splitPos: 'clearbeam.splitPos',
   customUrl: 'clearbeam.customUrl',
   activeRole: 'clearbeam.activeRole',
+  autoRecordFootage: 'clearbeam.autoRecordFootage',
+  layoutV2: 'clearbeam.layout.v2',
+  autoCrashGuard: 'clearbeam.autoCrashGuard',
 };

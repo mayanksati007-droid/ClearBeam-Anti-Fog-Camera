@@ -24,6 +24,7 @@ interface DashcamModalProps {
   onClose: () => void;
   supported: boolean;
   isRecording: boolean;
+  autoCrashActive?: boolean;
   elapsedSec: number;
   bufferDurationSec: number;
   onBufferDurationChange: (sec: number) => void;
@@ -37,6 +38,7 @@ interface DashcamModalProps {
   onStartRecording: () => void;
   onStopRecording: () => void;
   onSaveIncident: () => void;
+  onTestCrashTrigger?: () => void;
   onToggleClipLock: (id: string, nextLocked: boolean) => void;
   onDeleteClip: (id: string) => void;
 }
@@ -46,6 +48,7 @@ export function DashcamModal({
   onClose,
   supported,
   isRecording,
+  autoCrashActive = false,
   elapsedSec,
   bufferDurationSec,
   onBufferDurationChange,
@@ -59,6 +62,7 @@ export function DashcamModal({
   onStartRecording,
   onStopRecording,
   onSaveIncident,
+  onTestCrashTrigger,
   onToggleClipLock,
   onDeleteClip,
 }: DashcamModalProps) {
@@ -98,22 +102,22 @@ export function DashcamModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#030A14]/72 p-4 backdrop-blur-md"
       onClick={onClose}
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-black/10 bg-white text-slate-900 shadow-2xl dark:border-white/10 dark:bg-[#11151B] dark:text-[#F4F6F8]"
+        className="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl border border-white/60 bg-white/80 text-slate-900 shadow-[0_24px_64px_rgba(2,10,24,0.52),inset_0_1px_0_rgba(255,255,255,0.65)] backdrop-blur-2xl dark:border-sky-200/22 dark:bg-[#09182C]/84 dark:text-[#F4F6F8] dark:shadow-[0_24px_64px_rgba(2,10,24,0.65),inset_0_1px_0_rgba(255,255,255,0.14)]"
       >
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-black/8 px-6 py-4 dark:border-white/10">
+        <div className="flex items-center justify-between border-b border-black/8 px-6 py-4 dark:border-sky-200/15">
           <div>
             <h2 className="font-display text-2xl font-semibold tracking-wide">
               Dashcam &amp; Accident Recorder
             </h2>
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              Rolling loop buffer, emergency incident lock, and impact G-sensor stored locally in
-              your browser.
+              Record manually whenever you choose, or arm Crash Guard to auto-start recording if a
+              sudden jolt or crash is detected.
             </p>
           </div>
           <button
@@ -128,7 +132,7 @@ export function DashcamModal({
 
         <div className="flex-1 space-y-6 overflow-y-auto px-6 py-5">
           {!supported && (
-            <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-xs text-amber-800 dark:text-amber-300">
+            <div className="rounded-xl border border-sky-300/50 bg-sky-500/12 px-4 py-3 text-xs text-sky-900 dark:border-sky-300/35 dark:bg-sky-400/12 dark:text-sky-100">
               MediaRecorder canvas capture is not supported in this browser. Use Chrome, Edge,
               Firefox, or Safari 15+ to record clips.
             </div>
@@ -143,17 +147,19 @@ export function DashcamModal({
                 className="flex min-h-[56px] items-center justify-center gap-2.5 rounded-xl border border-red-500/50 bg-red-500/15 px-4 text-sm font-semibold text-red-700 transition-colors hover:bg-red-500/25 dark:text-red-300"
               >
                 <Square className="h-4 w-4 fill-current" />
-                <span className="tabular-nums">Stop &amp; Save ({formatDuration(elapsedSec)})</span>
+                <span className="tabular-nums">
+                  {autoCrashActive ? 'Crash Auto-REC' : 'Stop & Save'} ({formatDuration(elapsedSec)})
+                </span>
               </button>
             ) : (
               <button
                 type="button"
                 disabled={!supported}
                 onClick={onStartRecording}
-                className="flex min-h-[56px] items-center justify-center gap-2.5 rounded-xl bg-amber-500 px-4 text-sm font-semibold text-slate-950 transition-colors hover:bg-amber-400 disabled:opacity-50"
+                className="flex min-h-[56px] items-center justify-center gap-2.5 rounded-xl border border-white/90 bg-gradient-to-b from-white to-[#DCEEFF] px-4 text-sm font-bold text-[#0A2547] shadow-[0_0_24px_rgba(125,211,252,0.4)] transition-all hover:to-[#EBF6FF] disabled:opacity-50"
               >
                 <Circle className="h-4 w-4 fill-current" />
-                <span>Start Loop Recording</span>
+                <span>Start Manual Recording</span>
               </button>
             )}
 
@@ -180,10 +186,10 @@ export function DashcamModal({
                     key={sec}
                     type="button"
                     onClick={() => onBufferDurationChange(sec)}
-                    className={`min-h-[40px] rounded-lg text-xs font-semibold tabular-nums transition-colors ${
+                    className={`min-h-[40px] rounded-lg border text-xs font-semibold tabular-nums transition-all ${
                       bufferDurationSec === sec
-                        ? 'bg-amber-500 text-slate-950 shadow-sm'
-                        : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white'
+                        ? 'border-sky-300/90 bg-gradient-to-b from-[#2A85C8]/90 to-[#124B7C]/90 text-white shadow-[0_0_16px_rgba(56,189,248,0.34),inset_0_1px_0_rgba(255,255,255,0.35)]'
+                        : 'border-transparent text-slate-600 hover:text-slate-900 dark:text-sky-100/80 dark:hover:text-white'
                     }`}
                   >
                     {sec}s
@@ -207,10 +213,10 @@ export function DashcamModal({
                 <button
                   type="button"
                   onClick={onToggleGSensor}
-                  className={`flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-xl border text-xs font-semibold transition-colors ${
+                  className={`flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-xl border text-xs font-semibold transition-all ${
                     gSensorEnabled
-                      ? 'border-emerald-500 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
-                      : 'border-black/10 text-slate-700 hover:bg-black/[0.04] dark:border-white/10 dark:text-slate-200 dark:hover:bg-white/[0.06]'
+                      ? 'border-sky-300/90 bg-gradient-to-b from-[#2A85C8]/90 to-[#124B7C]/90 text-white shadow-[0_0_16px_rgba(56,189,248,0.34),inset_0_1px_0_rgba(255,255,255,0.35)]'
+                      : 'border-black/10 text-slate-700 hover:bg-black/[0.04] dark:border-sky-200/18 dark:text-sky-100/85 dark:hover:bg-white/[0.08]'
                   }`}
                 >
                   <Activity className="h-4 w-4 shrink-0" />
@@ -222,10 +228,10 @@ export function DashcamModal({
                       key={s}
                       type="button"
                       onClick={() => onSensitivityChange(s)}
-                      className={`min-h-[36px] rounded-lg text-[11px] font-semibold capitalize transition-colors ${
+                      className={`min-h-[36px] rounded-lg text-[11px] font-semibold capitalize transition-all ${
                         sensitivity === s
-                          ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-950'
-                          : 'text-slate-600 dark:text-slate-300'
+                          ? 'bg-sky-600 text-white shadow-sm dark:bg-sky-100 dark:text-[#0A2547]'
+                          : 'text-slate-600 dark:text-sky-100/80'
                       }`}
                     >
                       {s}
@@ -233,6 +239,19 @@ export function DashcamModal({
                   ))}
                 </div>
               </div>
+              {onTestCrashTrigger && (
+                <button
+                  type="button"
+                  disabled={!supported}
+                  onClick={() => {
+                    onTestCrashTrigger();
+                    onClose();
+                  }}
+                  className="mt-1 min-h-[40px] w-full rounded-xl border border-black/10 bg-white/35 px-3 text-xs font-semibold text-slate-800 transition-colors hover:border-sky-400 hover:bg-sky-500/12 disabled:opacity-50 dark:border-sky-200/18 dark:bg-white/[0.04] dark:text-sky-100 dark:hover:border-sky-300"
+                >
+                  Test crash auto-record (records 5s locked clip)
+                </button>
+              )}
             </div>
           </div>
 
@@ -246,7 +265,7 @@ export function DashcamModal({
                 playsInline
                 className="aspect-video w-full bg-black object-contain"
               />
-              <div className="flex items-center justify-between gap-3 bg-[#0E1217] px-4 py-2.5 text-xs text-white/90">
+              <div className="flex items-center justify-between gap-3 bg-[#07162A]/92 px-4 py-2.5 text-xs text-sky-50/90">
                 <div className="truncate">
                   {previewMeta.cameraLabel} · {previewMeta.modeLabel} ·{' '}
                   {formatDuration(previewMeta.durationSec)}
@@ -258,7 +277,7 @@ export function DashcamModal({
                     setPreviewUrl(null);
                     setPreviewMeta(null);
                   }}
-                  className="shrink-0 font-medium text-amber-400 hover:underline"
+                  className="shrink-0 font-medium text-sky-300 hover:underline"
                 >
                   Close Player
                 </button>
@@ -283,8 +302,8 @@ export function DashcamModal({
               </p>
             ) : clips.length === 0 ? (
               <div className="rounded-xl border border-black/8 bg-black/[0.02] px-4 py-6 text-center text-xs text-slate-500 dark:border-white/10 dark:bg-white/[0.02] dark:text-slate-400">
-                No clips recorded yet. Start loop recording while driving to save rolling anti-fog
-                footage and lock incident events automatically on impact.
+                No clips recorded yet. Recording stays off until you tap Start Manual Recording or a
+                sudden jolt/crash triggers Auto-Record.
               </div>
             ) : (
               <div className="divide-y divide-black/8 rounded-xl border border-black/10 dark:divide-white/10 dark:border-white/10">
@@ -307,7 +326,7 @@ export function DashcamModal({
                             <span aria-hidden="true" className="text-slate-400">
                               ·
                             </span>
-                            <span className="text-amber-600 dark:text-amber-400">Locked</span>
+                            <span className="text-sky-700 dark:text-sky-300">Locked</span>
                           </>
                         )}
                       </div>
@@ -350,10 +369,10 @@ export function DashcamModal({
                         onClick={() => void onToggleClipLock(clip.id, !clip.locked)}
                         aria-label={clip.locked ? 'Unlock clip' : 'Lock clip'}
                         title={clip.locked ? 'Unlock Clip' : 'Lock Clip'}
-                        className={`flex h-10 w-10 items-center justify-center rounded-xl transition-colors ${
+                        className={`flex h-10 w-10 items-center justify-center rounded-xl border transition-all ${
                           clip.locked
-                            ? 'bg-amber-500/20 text-amber-700 dark:text-amber-400'
-                            : 'bg-black/[0.04] text-slate-600 hover:bg-black/[0.09] dark:bg-white/[0.06] dark:text-slate-300 dark:hover:bg-white/[0.12]'
+                            ? 'border-sky-300/75 bg-sky-500/20 text-sky-700 dark:border-sky-300/60 dark:bg-sky-400/20 dark:text-sky-200'
+                            : 'border-transparent bg-black/[0.04] text-slate-600 hover:bg-black/[0.09] dark:bg-white/[0.06] dark:text-slate-300 dark:hover:bg-white/[0.12]'
                         }`}
                       >
                         {clip.locked ? <Lock className="h-4 w-4" /> : <Unlock className="h-4 w-4" />}

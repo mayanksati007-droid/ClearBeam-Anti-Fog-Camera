@@ -1,6 +1,6 @@
 import React, {useImperativeHandle, useEffect, useRef, useState, useCallback} from 'react';
-import {AlertCircle, Camera, RefreshCw, GripVertical} from 'lucide-react';
-import {CameraSourceState, GuideMode, OpticalParams} from '../types';
+import {AlertCircle, Camera, ChevronsLeftRight, CloudFog, RefreshCw, Sparkles} from 'lucide-react';
+import {CameraSourceState, GuideMode, OpticalParams, SourceType} from '../types';
 import {DEMO_SCENES} from '../constants';
 import {formatCameraError, openCameraStream} from '../utils/camera';
 
@@ -24,6 +24,7 @@ interface AntiFogCanvasProps {
   onSwitchToDemo?: () => void;
   onOpenSources?: () => void;
   onFpsUpdate?: (fps: number) => void;
+  onLiveStreamReady?: (sourceType: SourceType) => void;
   onCanvasTap?: () => void;
   roundedFrame?: boolean;
   compact?: boolean;
@@ -283,6 +284,7 @@ export function AntiFogCanvas({
   onSwitchToDemo,
   onOpenSources,
   onFpsUpdate,
+  onLiveStreamReady,
   onCanvasTap,
   roundedFrame = false,
   compact = false,
@@ -318,6 +320,8 @@ export function AntiFogCanvas({
   sourceTypeRef.current = source.type;
   const onFpsUpdateRef = useRef(onFpsUpdate);
   onFpsUpdateRef.current = onFpsUpdate;
+  const onLiveStreamReadyRef = useRef(onLiveStreamReady);
+  onLiveStreamReadyRef.current = onLiveStreamReady;
 
   useImperativeHandle(ref, () => ({
     captureSnapshot: () => {
@@ -391,13 +395,14 @@ export function AntiFogCanvas({
     setLoading(true);
     const hadLiveStream = stopActiveStream();
 
-    const isDemoScene =
+    const isStaticImage =
       source.type === 'demo-day' ||
       source.type === 'demo-night' ||
       source.type === 'demo-rear' ||
-      source.type === 'demo-side';
+      source.type === 'demo-side' ||
+      source.type === 'photo';
 
-    if (isDemoScene) {
+    if (isStaticImage) {
       const img = new Image();
       img.crossOrigin = 'anonymous';
       img.onload = () => {
@@ -408,19 +413,24 @@ export function AntiFogCanvas({
       };
       img.onerror = () => {
         if (cancelled) return;
-        const msg = 'Unable to load the demo camera scene.';
+        const msg =
+          source.type === 'photo'
+            ? 'Unable to load that image file. Try a JPG, PNG, or WebP photo.'
+            : 'Unable to load the demo camera scene.';
         setErrorMsg(msg);
         onSourceError?.(msg);
         setLoading(false);
       };
       img.src =
-        source.type === 'demo-night'
-          ? DEMO_SCENES.night.src
-          : source.type === 'demo-rear'
-            ? DEMO_SCENES.rear.src
-            : source.type === 'demo-side'
-              ? DEMO_SCENES.side.src
-              : DEMO_SCENES.day.src;
+        source.type === 'photo' && source.fileUrl
+          ? source.fileUrl
+          : source.type === 'demo-night'
+            ? DEMO_SCENES.night.src
+            : source.type === 'demo-rear'
+              ? DEMO_SCENES.rear.src
+              : source.type === 'demo-side'
+                ? DEMO_SCENES.side.src
+                : DEMO_SCENES.day.src;
       return () => {
         cancelled = true;
       };
@@ -444,6 +454,9 @@ export function AntiFogCanvas({
       if (video.videoWidth > 0 && video.readyState >= 2) {
         mediaReadyRef.current = true;
         setLoading(false);
+        if (source.type === 'camera' || source.type === 'screen') {
+          onLiveStreamReadyRef.current?.(source.type);
+        }
       }
     };
 
@@ -546,9 +559,10 @@ export function AntiFogCanvas({
           streamRef.current = stream;
           video.srcObject = stream;
           video.onloadeddata = () => {
-            if (cancelled) return;
+            if (cancelled || mediaReadyRef.current) return;
             mediaReadyRef.current = true;
             setLoading(false);
+            onLiveStreamReadyRef.current?.('screen');
           };
           void video.play().catch(() => {
             // Autoplay fallback
@@ -747,13 +761,14 @@ export function AntiFogCanvas({
       let mediaW = 1280;
       let mediaH = 720;
 
-      const isDemoStatic =
+      const isStaticImage =
         sType === 'demo-day' ||
         sType === 'demo-night' ||
         sType === 'demo-rear' ||
-        sType === 'demo-side';
+        sType === 'demo-side' ||
+        sType === 'photo';
 
-      if (isDemoStatic) {
+      if (isStaticImage) {
         const img = imageRef.current;
         if (!img || !img.complete || img.naturalWidth === 0) return;
         mediaW = img.naturalWidth;
@@ -866,7 +881,8 @@ export function AntiFogCanvas({
         source.type === 'demo-day' ||
         source.type === 'demo-night' ||
         source.type === 'demo-rear' ||
-        source.type === 'demo-side'
+        source.type === 'demo-side' ||
+        source.type === 'photo'
           ? imageRef.current
           : videoRef.current;
       if (!media) return;
@@ -916,13 +932,15 @@ export function AntiFogCanvas({
     draggingSplitRef.current = false;
   };
 
-  // Embed view for shared Muse.ai links or web pages
+  // Embed view for external web camera links
   if (source.type === 'embed' && source.url) {
     return (
       <div
         ref={containerRef}
-        className={`relative h-full w-full overflow-hidden bg-black ${
-          roundedFrame ? 'rounded-2xl border border-white/10' : ''
+        className={`relative h-full w-full overflow-hidden bg-[#040B16] ${
+          roundedFrame
+            ? 'rounded-2xl border border-white/25 shadow-[0_12px_40px_rgba(2,10,24,0.5)] dark:border-sky-200/22'
+            : ''
         }`}
       >
         <iframe
@@ -933,8 +951,8 @@ export function AntiFogCanvas({
           allowFullScreen
           referrerPolicy="no-referrer"
         />
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent px-5 pb-4 pt-10">
-          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-white/85">
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#040B16]/88 via-[#040B16]/40 to-transparent px-5 pb-4 pt-10">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-sky-50/90">
             <span>
               Embedded player · If blocked by site policy, open directly or switch to live camera
             </span>
@@ -942,7 +960,7 @@ export function AntiFogCanvas({
               href={source.url}
               target="_blank"
               rel="noopener noreferrer"
-              className="pointer-events-auto font-medium text-amber-400 underline underline-offset-4 hover:text-amber-300"
+              className="pointer-events-auto font-medium text-sky-300 underline underline-offset-4 hover:text-sky-200"
             >
               Open in Browser Tab
             </a>
@@ -962,9 +980,13 @@ export function AntiFogCanvas({
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUp}
       onPointerCancel={handlePointerUp}
-      className={`relative h-full w-full select-none overflow-hidden bg-[#050608] ${
+      className={`relative h-full w-full select-none overflow-hidden bg-[#040B16] ${
         splitEnabled ? 'cursor-ew-resize touch-none' : 'cursor-pointer'
-      } ${roundedFrame ? 'rounded-2xl border border-black/10 dark:border-white/10' : ''}`}
+      } ${
+        roundedFrame
+          ? 'rounded-2xl border border-white/25 shadow-[0_12px_40px_rgba(2,10,24,0.5)] dark:border-sky-200/22'
+          : ''
+      }`}
     >
       {/* Hidden mounted video element required for reliable iOS Safari & Android WebView camera decoding */}
       <video
@@ -993,22 +1015,22 @@ export function AntiFogCanvas({
             <>
               <path
                 d="M 190 562 L 410 345"
-                stroke="rgba(245, 158, 11, 0.72)"
+                stroke="rgba(125, 211, 252, 0.8)"
                 strokeWidth="3"
                 fill="none"
                 strokeLinecap="round"
               />
               <path
                 d="M 810 562 L 590 345"
-                stroke="rgba(245, 158, 11, 0.72)"
+                stroke="rgba(125, 211, 252, 0.8)"
                 strokeWidth="3"
                 fill="none"
                 strokeLinecap="round"
               />
               <line x1="252" y1="500" x2="748" y2="500" stroke="rgba(239, 68, 68, 0.65)" strokeWidth="2.5" strokeDasharray="10 8" />
-              <line x1="322" y1="432" x2="678" y2="432" stroke="rgba(245, 158, 11, 0.7)" strokeWidth="2" strokeDasharray="10 8" />
-              <line x1="382" y1="372" x2="618" y2="372" stroke="rgba(255, 255, 255, 0.6)" strokeWidth="1.5" strokeDasharray="8 8" />
-              <line x1="500" y1="528" x2="500" y2="554" stroke="rgba(255, 255, 255, 0.55)" strokeWidth="2" />
+              <line x1="322" y1="432" x2="678" y2="432" stroke="rgba(125, 211, 252, 0.72)" strokeWidth="2" strokeDasharray="10 8" />
+              <line x1="382" y1="372" x2="618" y2="372" stroke="rgba(224, 242, 254, 0.6)" strokeWidth="1.5" strokeDasharray="8 8" />
+              <line x1="500" y1="528" x2="500" y2="554" stroke="rgba(224, 242, 254, 0.6)" strokeWidth="2" />
             </>
           )}
 
@@ -1042,12 +1064,12 @@ export function AntiFogCanvas({
           {guideMode === 'hitch' && (
             <>
               {/* Precision Tow / Hitch Alignment Crosshair */}
-              <line x1="500" y1="120" x2="500" y2="540" stroke="rgba(245, 158, 11, 0.88)" strokeWidth="3" strokeDasharray="12 8" />
-              <line x1="340" y1="430" x2="660" y2="430" stroke="rgba(245, 158, 11, 0.78)" strokeWidth="2.5" />
-              <circle cx="500" cy="430" r="24" stroke="#f59e0b" strokeWidth="3" fill="none" />
+              <line x1="500" y1="120" x2="500" y2="540" stroke="rgba(125, 211, 252, 0.9)" strokeWidth="3" strokeDasharray="12 8" />
+              <line x1="340" y1="430" x2="660" y2="430" stroke="rgba(125, 211, 252, 0.8)" strokeWidth="2.5" />
+              <circle cx="500" cy="430" r="24" stroke="#7dd3fc" strokeWidth="3" fill="none" />
               <circle cx="500" cy="430" r="5" fill="#ef4444" />
-              <path d="M 380 540 L 465 360" stroke="rgba(255,255,255,0.5)" strokeWidth="2" fill="none" />
-              <path d="M 620 540 L 535 360" stroke="rgba(255,255,255,0.5)" strokeWidth="2" fill="none" />
+              <path d="M 380 540 L 465 360" stroke="rgba(224,242,254,0.55)" strokeWidth="2" fill="none" />
+              <path d="M 620 540 L 535 360" stroke="rgba(224,242,254,0.55)" strokeWidth="2" fill="none" />
             </>
           )}
         </svg>
@@ -1059,36 +1081,38 @@ export function AntiFogCanvas({
           className="pointer-events-none absolute inset-y-0 z-20"
           style={{left: `${splitPos * 100}%`}}
         >
-          <div className="h-full w-0.5 -translate-x-1/2 bg-white/90 shadow-[0_0_12px_rgba(0,0,0,0.8)]" />
-          <div className="absolute left-0 top-1/2 flex h-12 w-12 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-white bg-[#090B0E]/85 text-white shadow-xl backdrop-blur-sm">
-            <GripVertical className="h-5 w-5" />
+          <div className="h-full w-0.5 -translate-x-1/2 bg-gradient-to-b from-sky-200 via-white to-sky-300 shadow-[0_0_12px_rgba(125,211,252,0.9)]" />
+          <div className="absolute left-0 top-1/2 flex h-12 w-12 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-white/80 bg-[#0A2547]/72 text-white shadow-[0_0_20px_rgba(125,211,252,0.65)] backdrop-blur-md">
+            <ChevronsLeftRight className="h-5 w-5" />
           </div>
-          <div className="absolute right-3 top-4 whitespace-nowrap rounded-md bg-black/70 px-2.5 py-1 text-xs font-medium tracking-wide text-white/95 backdrop-blur-sm">
-            Raw Feed
+          <div className="absolute right-3 top-16 flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-white/25 bg-[#08172B]/72 px-2.5 py-1 text-[11px] font-semibold tracking-wider text-slate-100 backdrop-blur-md sm:top-20">
+            <CloudFog className="h-3.5 w-3.5 text-slate-300" />
+            <span>FOGGY</span>
           </div>
-          <div className="absolute left-3 top-4 whitespace-nowrap rounded-md bg-amber-500 px-2.5 py-1 text-xs font-semibold tracking-wide text-slate-950 shadow">
-            Anti-Fog
+          <div className="absolute left-3 top-16 flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-sky-300/80 bg-gradient-to-r from-[#2A85C8]/88 to-[#124B7C]/88 px-2.5 py-1 text-[11px] font-semibold tracking-wider text-white shadow-[0_0_16px_rgba(56,189,248,0.45)] backdrop-blur-md sm:top-20">
+            <Sparkles className="h-3.5 w-3.5 text-sky-200" />
+            <span>CLEAR</span>
           </div>
         </div>
       )}
 
       {/* Loading overlay */}
       {loading && !errorMsg && (
-        <div className="absolute inset-0 z-30 flex flex-col items-center justify-center bg-[#090B0E]/90 px-6 text-center text-white">
-          <RefreshCw className="mb-3 h-7 w-7 animate-spin text-amber-400" />
-          <p className="text-sm font-medium text-white/90">Initializing camera stream…</p>
+        <div className="absolute inset-0 z-30 flex flex-col items-center justify-center bg-[#040B16]/85 px-6 text-center text-white backdrop-blur-xl">
+          <RefreshCw className="mb-3 h-7 w-7 animate-spin text-sky-300" />
+          <p className="text-sm font-medium text-sky-50/90">Initializing camera stream…</p>
         </div>
       )}
 
       {/* Error recovery overlay */}
       {errorMsg && (
-        <div className="absolute inset-0 z-30 flex flex-col items-center justify-center bg-[#090B0E]/95 px-6 text-center text-white">
+        <div className="absolute inset-0 z-30 flex flex-col items-center justify-center bg-[#040B16]/90 px-6 text-center text-white backdrop-blur-xl">
           <div className="flex max-w-md flex-col items-center">
-            <AlertCircle className="mb-4 h-10 w-10 text-amber-400" />
+            <AlertCircle className="mb-4 h-10 w-10 text-sky-300" />
             <h2 className="font-display text-2xl font-semibold tracking-wide text-white">
               Camera Feed Unavailable
             </h2>
-            <p className="mt-2 text-sm leading-relaxed text-slate-300">{errorMsg}</p>
+            <p className="mt-2 text-sm leading-relaxed text-sky-100/75">{errorMsg}</p>
             <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
               {(source.type === 'camera' || source.type === 'screen') && (
                 <button
@@ -1097,7 +1121,7 @@ export function AntiFogCanvas({
                     e.stopPropagation();
                     setRetryKey((k) => k + 1);
                   }}
-                  className="flex min-h-[48px] items-center gap-2 whitespace-nowrap rounded-xl bg-amber-500 px-5 py-3 text-sm font-semibold text-slate-950 transition-colors hover:bg-amber-400"
+                  className="flex min-h-[48px] items-center gap-2 whitespace-nowrap rounded-xl border border-white/90 bg-gradient-to-b from-white to-[#DCEEFF] px-5 py-3 text-sm font-bold text-[#0A2547] shadow-[0_0_24px_rgba(125,211,252,0.42)] transition-all hover:to-[#EBF6FF]"
                 >
                   <RefreshCw className="h-4 w-4" />
                   Retry Camera
@@ -1110,7 +1134,7 @@ export function AntiFogCanvas({
                     e.stopPropagation();
                     onSwitchToDemo();
                   }}
-                  className="min-h-[48px] whitespace-nowrap rounded-xl border border-white/15 bg-white/10 px-5 py-3 text-sm font-medium text-white transition-colors hover:bg-white/15"
+                  className="min-h-[48px] whitespace-nowrap rounded-xl border border-sky-200/25 bg-white/[0.08] px-5 py-3 text-sm font-medium text-sky-50 backdrop-blur-md transition-colors hover:bg-white/[0.15]"
                 >
                   Use Demo Fog Feed
                 </button>
@@ -1122,7 +1146,7 @@ export function AntiFogCanvas({
                     e.stopPropagation();
                     onOpenSources();
                   }}
-                  className="flex min-h-[48px] items-center gap-2 whitespace-nowrap rounded-xl border border-white/15 bg-white/10 px-5 py-3 text-sm font-medium text-white transition-colors hover:bg-white/15"
+                  className="flex min-h-[48px] items-center gap-2 whitespace-nowrap rounded-xl border border-sky-200/25 bg-white/[0.08] px-5 py-3 text-sm font-medium text-sky-50 backdrop-blur-md transition-colors hover:bg-white/[0.15]"
                 >
                   <Camera className="h-4 w-4" />
                   Change Source

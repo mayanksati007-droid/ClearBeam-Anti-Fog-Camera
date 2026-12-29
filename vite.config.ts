@@ -19,8 +19,8 @@ export default defineConfig(() => {
           short_name: 'ClearBeam',
           description:
             'Real-time browser-based anti-fog camera display built for Apple CarPlay, Android Auto, and landscape dash mounts.',
-          theme_color: '#090B0E',
-          background_color: '#090B0E',
+          theme_color: '#040B16',
+          background_color: '#040B16',
           display: 'standalone',
           orientation: 'any',
           start_url: '/',
@@ -48,6 +48,7 @@ export default defineConfig(() => {
         },
         workbox: {
           globPatterns: ['**/*.{js,css,html,ico,png,svg,jpg,woff,woff2}'],
+          globIgnores: ['**/assets/aistudio/**'],
           runtimeCaching: [
             {
               urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,

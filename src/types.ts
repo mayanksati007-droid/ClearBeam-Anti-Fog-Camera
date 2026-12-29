@@ -1,4 +1,4 @@
-export type CockpitLayout = 'carplay' | 'android-auto' | 'fullscreen';
+export type CockpitLayout = 'easy' | 'carplay' | 'android-auto' | 'fullscreen';
 
 export type FogPresetId = 'standard' | 'clear' | 'dense' | 'night' | 'edge';
 
@@ -10,6 +10,7 @@ export type SourceType =
   | 'camera'
   | 'screen'
   | 'file'
+  | 'photo'
   | 'url'
   | 'embed';
 
