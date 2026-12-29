@@ -2,6 +2,7 @@ import React, {useImperativeHandle, useEffect, useRef, useState, useCallback} fr
 import {AlertCircle, Camera, RefreshCw, GripVertical} from 'lucide-react';
 import {CameraSourceState, GuideMode, OpticalParams} from '../types';
 import {DEMO_SCENES} from '../constants';
+import {formatCameraError, openCameraStream} from '../utils/camera';
 
 export interface AntiFogCanvasHandle {
   captureSnapshot: () => string | null;
@@ -298,6 +299,7 @@ export function AntiFogCanvas({
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [webglFailed, setWebglFailed] = useState(false);
+  const [retryKey, setRetryKey] = useState(0);
 
   // Store latest mutable parameters in refs so the RAF loop runs uninterrupted at 60fps
   const paramsRef = useRef(params);
@@ -338,20 +340,42 @@ export function AntiFogCanvas({
     },
   }));
 
-  const stopActiveStream = useCallback(() => {
+  const stopActiveStream = useCallback((): boolean => {
+    let hadLiveStream = false;
     if (streamRef.current) {
-      streamRef.current.getTracks().forEach((track) => track.stop());
+      hadLiveStream = true;
+      streamRef.current.getTracks().forEach((track) => {
+        try {
+          track.stop();
+        } catch {
+          // Ignore track stop errors
+        }
+      });
       streamRef.current = null;
     }
-    if (videoRef.current) {
-      videoRef.current.pause();
-      videoRef.current.srcObject = null;
-      videoRef.current.removeAttribute('src');
-      videoRef.current.load();
+    const video = videoRef.current;
+    if (video) {
+      try {
+        video.pause();
+      } catch {
+        // Ignore pause errors
+      }
+      video.onloadedmetadata = null;
+      video.onloadeddata = null;
+      video.oncanplay = null;
+      video.onerror = null;
+      if (video.srcObject) {
+        video.srcObject = null;
+      }
+      if (video.hasAttribute('src')) {
+        video.removeAttribute('src');
+        video.load();
+      }
     }
+    return hadLiveStream;
   }, []);
 
-  // Load media source whenever `source` changes
+  // Load media source whenever `source` or `retryKey` changes
   useEffect(() => {
     let cancelled = false;
     mediaReadyRef.current = false;
@@ -365,7 +389,7 @@ export function AntiFogCanvas({
     }
 
     setLoading(true);
-    stopActiveStream();
+    const hadLiveStream = stopActiveStream();
 
     const isDemoScene =
       source.type === 'demo-day' ||
@@ -402,58 +426,45 @@ export function AntiFogCanvas({
       };
     }
 
-    const video = videoRef.current ?? document.createElement('video');
+    const video = videoRef.current;
+    if (!video) {
+      setLoading(false);
+      return;
+    }
     video.playsInline = true;
     video.muted = true;
+    video.defaultMuted = true;
     video.autoplay = true;
-    videoRef.current = video;
+    video.setAttribute('playsinline', 'true');
+    video.setAttribute('webkit-playsinline', 'true');
+    video.setAttribute('muted', 'true');
+
+    const markVideoReady = () => {
+      if (cancelled || mediaReadyRef.current) return;
+      if (video.videoWidth > 0 && video.readyState >= 2) {
+        mediaReadyRef.current = true;
+        setLoading(false);
+      }
+    };
 
     if (source.type === 'camera') {
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        const msg = 'Camera access is not supported in this browser. Try HTTPS on Chrome, Safari, or Edge.';
+        const msg = formatCameraError(null);
         setErrorMsg(msg);
         onSourceError?.(msg);
         setLoading(false);
         return;
       }
 
-      const preferredVideo: MediaTrackConstraints = source.deviceId
-        ? {
-            deviceId: {exact: source.deviceId},
-            width: {ideal: 1280},
-            height: {ideal: 720},
-          }
-        : source.facingMode === 'user'
-          ? {
-              facingMode: {ideal: 'user'},
-              width: {ideal: 1280},
-              height: {ideal: 720},
-            }
-          : {
-              facingMode: {ideal: 'environment'},
-              width: {ideal: 1920},
-              height: {ideal: 1080},
-            };
+      let fallbackTimer: number | null = null;
 
-      const startCamera = async () => {
-        try {
-          return await navigator.mediaDevices.getUserMedia({
-            audio: false,
-            video: preferredVideo,
-          });
-        } catch (err: unknown) {
-          // Gracefully fall back if exact device/resolution constraints are unavailable
-          if (
-            err instanceof Error &&
-            (err.name === 'OverconstrainedError' || err.name === 'ConstraintNotSatisfiedError')
-          ) {
-            return await navigator.mediaDevices.getUserMedia({audio: false, video: true});
-          }
-          throw err;
-        }
-      };
-
-      startCamera()
+      openCameraStream(
+        {
+          deviceId: source.deviceId,
+          facingMode: source.facingMode,
+        },
+        hadLiveStream
+      )
         .then((stream) => {
           if (cancelled) {
             stream.getTracks().forEach((t) => t.stop());
@@ -461,21 +472,39 @@ export function AntiFogCanvas({
           }
           streamRef.current = stream;
           video.srcObject = stream;
-          video.onloadeddata = () => {
+
+          video.onloadedmetadata = () => {
             if (cancelled) return;
-            mediaReadyRef.current = true;
-            setLoading(false);
+            void video.play().catch(() => {
+              // Autoplay fallback handled by muted+playsInline attributes
+            });
+            markVideoReady();
           };
-          void video.play().catch(() => {
-            // Autoplay fallback
+          video.onloadeddata = markVideoReady;
+          video.oncanplay = markVideoReady;
+
+          void video.play().then(markVideoReady).catch(() => {
+            // Some mobile browsers defer play until metadata arrives
           });
+
+          // Safety check in case mobile WebKit delays firing loadeddata after track begins
+          fallbackTimer = window.setInterval(() => {
+            if (cancelled) {
+              if (fallbackTimer) window.clearInterval(fallbackTimer);
+              return;
+            }
+            if (video.videoWidth > 0 && video.readyState >= 2) {
+              markVideoReady();
+              if (fallbackTimer) {
+                window.clearInterval(fallbackTimer);
+                fallbackTimer = null;
+              }
+            }
+          }, 150);
         })
         .catch((err: unknown) => {
           if (cancelled) return;
-          const message =
-            err instanceof Error && err.name === 'NotAllowedError'
-              ? 'Camera permission denied. Allow camera access in your browser settings or pick another source.'
-              : 'No matching camera detected or the camera is in use by another app. Try another camera option or Demo Feed.';
+          const message = formatCameraError(err);
           setErrorMsg(message);
           onSourceError?.(message);
           setLoading(false);
@@ -483,6 +512,7 @@ export function AntiFogCanvas({
 
       return () => {
         cancelled = true;
+        if (fallbackTimer) window.clearInterval(fallbackTimer);
         stopActiveStream();
       };
     }
@@ -601,7 +631,7 @@ export function AntiFogCanvas({
     return () => {
       cancelled = true;
     };
-  }, [source, stopActiveStream, onSourceError]);
+  }, [source, retryKey, stopActiveStream, onSourceError, onSwitchToDemo]);
 
   // WebGL real-time rendering loop
   useEffect(() => {
@@ -936,6 +966,15 @@ export function AntiFogCanvas({
         splitEnabled ? 'cursor-ew-resize touch-none' : 'cursor-pointer'
       } ${roundedFrame ? 'rounded-2xl border border-black/10 dark:border-white/10' : ''}`}
     >
+      {/* Hidden mounted video element required for reliable iOS Safari & Android WebView camera decoding */}
+      <video
+        ref={videoRef}
+        playsInline
+        muted
+        autoPlay
+        className="pointer-events-none fixed left-0 top-0 h-px w-px opacity-0"
+        aria-hidden="true"
+      />
       <canvas
         ref={canvasRef}
         className="block h-full w-full"
@@ -1051,6 +1090,19 @@ export function AntiFogCanvas({
             </h2>
             <p className="mt-2 text-sm leading-relaxed text-slate-300">{errorMsg}</p>
             <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+              {(source.type === 'camera' || source.type === 'screen') && (
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setRetryKey((k) => k + 1);
+                  }}
+                  className="flex min-h-[48px] items-center gap-2 whitespace-nowrap rounded-xl bg-amber-500 px-5 py-3 text-sm font-semibold text-slate-950 transition-colors hover:bg-amber-400"
+                >
+                  <RefreshCw className="h-4 w-4" />
+                  Retry Camera
+                </button>
+              )}
               {onSwitchToDemo && (
                 <button
                   type="button"
@@ -1058,7 +1110,7 @@ export function AntiFogCanvas({
                     e.stopPropagation();
                     onSwitchToDemo();
                   }}
-                  className="min-h-[48px] whitespace-nowrap rounded-xl bg-amber-500 px-5 py-3 text-sm font-semibold text-slate-950 transition-colors hover:bg-amber-400"
+                  className="min-h-[48px] whitespace-nowrap rounded-xl border border-white/15 bg-white/10 px-5 py-3 text-sm font-medium text-white transition-colors hover:bg-white/15"
                 >
                   Use Demo Fog Feed
                 </button>

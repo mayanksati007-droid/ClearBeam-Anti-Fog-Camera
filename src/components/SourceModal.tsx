@@ -90,7 +90,7 @@ export function SourceModal({
     };
   }, [open, enumerateCameras]);
 
-  // Brief permission request so browser unlocks full hardware camera names (USB, Continuity, multi-lens)
+  // Unlock full hardware camera names (USB, Continuity, multi-lens) without disrupting active streams unnecessarily
   const handleScanDevices = async () => {
     if (!canGetUserMedia) {
       setScanNotice('Camera discovery is not supported in this browser.');
@@ -99,9 +99,16 @@ export function SourceModal({
     setScanning(true);
     setScanNotice(null);
     try {
-      const tempStream = await navigator.mediaDevices.getUserMedia({video: true, audio: false});
-      tempStream.getTracks().forEach((t) => t.stop());
-      const cams = await enumerateCameras();
+      let cams = await enumerateCameras();
+      const labelsHidden =
+        cams.length === 0 || cams.every((c) => c.label.includes('Tap Scan to reveal'));
+
+      if (labelsHidden) {
+        const tempStream = await navigator.mediaDevices.getUserMedia({video: true, audio: false});
+        tempStream.getTracks().forEach((t) => t.stop());
+        cams = await enumerateCameras();
+      }
+
       setDevices(cams);
       if (cams.length === 0) {
         setScanNotice('No cameras were reported by this device.');

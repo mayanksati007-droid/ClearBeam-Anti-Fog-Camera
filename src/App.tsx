@@ -15,6 +15,7 @@ import {
   Sparkles,
   Square,
   Sun,
+  SwitchCamera,
   Video,
   WifiOff,
   Zap,
@@ -311,18 +312,19 @@ export default function App() {
       setGuideMode(spec.defaultGuideMode === 'none' ? 'forward' : spec.defaultGuideMode);
       setShowGuides(spec.defaultGuideMode !== 'none');
 
-      // Keep user's assigned hardware/stream source for this slot, or switch to the angle's demo perspective
+      // Keep user's assigned hardware/stream source for this slot, or switch cleanly to the role's camera/demo
       const bound = slotSources[role];
       if (bound) {
         setSource(bound);
       } else {
         setSource((prev) => {
-          // If the user is actively viewing a live webcam/mobile lens, keep it alive and just adjust orientation/zoom/guides!
+          // If the user is actively viewing a live camera, clear any stale deviceId so facingMode actually switches Front <-> Back!
           if (prev.type === 'camera') {
             return {
-              ...prev,
+              type: 'camera',
               label: spec.label,
               facingMode: spec.defaultFacingMode,
+              cameraKind: spec.defaultFacingMode === 'user' ? 'mobile-front' : 'mobile-rear',
             };
           }
           if (prev.type === 'screen' || prev.type === 'file') {
@@ -342,6 +344,20 @@ export default function App() {
     },
     [slotSources, showToast]
   );
+
+  const handleFlipCamera = useCallback(() => {
+    setSource((prev) => {
+      const nextFacing = prev.facingMode === 'environment' ? 'user' : 'environment';
+      const nextLabel = nextFacing === 'environment' ? 'Back / Rear Camera' : 'Front Camera';
+      showToast(`Switching to ${nextLabel}`);
+      return {
+        type: 'camera',
+        label: nextLabel,
+        facingMode: nextFacing,
+        cameraKind: nextFacing === 'environment' ? 'mobile-rear' : 'mobile-front',
+      };
+    });
+  }, [showToast]);
 
   const handleSelectSource = useCallback(
     (next: CameraSourceState) => {
@@ -602,6 +618,20 @@ export default function App() {
               {nvActive ? `NV: ${nvLabel}` : 'Night Vision'}
             </span>
           </button>
+
+          {/* Quick Front <-> Back Camera Flip when live camera is running */}
+          {source.type === 'camera' && (
+            <button
+              type="button"
+              onClick={handleFlipCamera}
+              aria-label="Flip between front and back camera"
+              title="Switch Front / Back Camera"
+              className="flex min-h-[44px] items-center gap-1.5 whitespace-nowrap rounded-xl border border-white/20 bg-black/45 px-3 text-xs font-semibold text-white backdrop-blur-sm transition-colors hover:bg-black/65"
+            >
+              <SwitchCamera className="h-4 w-4 shrink-0" />
+              <span className="hidden sm:inline">Flip</span>
+            </button>
+          )}
 
           {/* Primary Start / Stop Camera Action */}
           {isLiveCamera ? (
